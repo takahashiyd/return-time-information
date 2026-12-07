@@ -21,7 +21,7 @@ recur, and combine the return times of joint and marginal blocks.
 Python 3.9 or later with NumPy 2.0 or later and SciPy. Matplotlib is needed only for the figures of the paper.
 
 ```
-git clone <repository URL>
+git clone https://github.com/takahashiyd/return-time-information.git
 cd return-time-information
 pip install -e .
 ```
