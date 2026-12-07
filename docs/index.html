@@ -115,12 +115,14 @@ footer{font-size:.86rem;color:var(--muted);border-top:1px solid var(--line);padd
   </div>
   <div class="work">
     <div class="controls">
+      <div class="ctl"><label for="a-model">Model</label>
+        <select id="a-model"><option value="tap">Linear Gaussian</option><option value="henon">Coupled Hénon maps</option></select></div>
       <div class="ctl"><label for="a-t">Start of the window <b id="a-t-v"></b></label><input type="range" id="a-t" min="0" max="399" step="1" value="120"></div>
       <div class="ctl"><label for="a-k">Block length k <b id="a-k-v"></b></label><input type="range" id="a-k" min="1" max="4" step="1" value="2"></div>
       <div class="ctl"><label for="a-eps">Tolerance ε <b id="a-eps-v"></b></label><input type="range" id="a-eps" min="0.3" max="1.5" step="0.05" value="0.9"></div>
       <div class="ctl"><label for="a-J">Return recorded, J <b id="a-J-v"></b></label><input type="range" id="a-J" min="1" max="8" step="1" value="4"></div>
       <div class="btns"><button id="a-new" type="button">New orbit</button></div>
-      <p class="note">Model. X is white Gaussian noise and Y = 0.1 X<sub>t</sub> + 0.9 X<sub>t−1</sub> + 0.6 ξ<sub>t</sub>, 400 samples.</p>
+      <p class="note" id="a-desc"></p>
     </div>
     <div class="out">
       <div class="chart"><div id="a-chart"></div>
@@ -139,14 +141,16 @@ footer{font-size:.86rem;color:var(--muted);border-top:1px solid var(--line);padd
   </div>
   <div class="work">
     <div class="controls">
+      <div class="ctl"><label for="b-model">Model</label>
+        <select id="b-model"><option value="tap">Linear Gaussian</option><option value="henon">Coupled Hénon maps</option></select></div>
       <div class="ctl"><label for="b-b">Coupling strength c <b id="b-b-v"></b></label><input type="range" id="b-b" min="0" max="1" step="0.05" value="1"></div>
-      <div class="ctl"><label for="b-s">Noise s <b id="b-s-v"></b></label><input type="range" id="b-s" min="0.3" max="2" step="0.1" value="0.6"></div>
+      <div class="ctl" id="b-sw"><label for="b-s">Noise s <b id="b-s-v"></b></label><input type="range" id="b-s" min="0.3" max="2" step="0.1" value="0.6"></div>
       <div class="ctl"><label for="b-N">Orbit length N <b id="b-N-v"></b></label><input type="range" id="b-N" min="0" max="3" step="1" value="1"></div>
       <div class="ctl"><label for="b-k">Block length k <b id="b-k-v"></b></label><input type="range" id="b-k" min="1" max="4" step="1" value="3"></div>
       <div class="ctl"><label for="b-eps">Tolerance ε <b id="b-eps-v"></b></label><input type="range" id="b-eps" min="0.3" max="1.5" step="0.05" value="0.9"></div>
       <div class="ctl"><label for="b-J">Return recorded, J <b id="b-J-v"></b></label><input type="range" id="b-J" min="0" max="4" step="1" value="3"></div>
       <div class="btns"><button id="b-new" type="button">New orbit</button><button id="b-rule" type="button">Apply the 2% rule</button></div>
-      <p class="note">Model. Y = c (0.1 X<sub>t</sub> + 0.9 X<sub>t−1</sub>) + s ξ<sub>t</sub>, with X white Gaussian noise. At c = 0 the two series are independent. <span id="b-exact"></span></p>
+      <p class="note" id="b-desc"></p>
     </div>
     <div class="out">
       <div class="tiles" id="b-tiles"></div>
@@ -179,6 +183,7 @@ footer{font-size:.86rem;color:var(--muted);border-top:1px solid var(--line);padd
       <p class="note" id="c-desc"></p>
     </div>
     <div class="out">
+      <div class="chart"><h3>The orbit, first 200 samples</h3><div id="c-series"></div></div>
       <p class="verdict" id="c-verdict"></p>
       <div class="chart"><h3>X to Y</h3><div class="tiles" id="c-tiles-xy"></div><div id="c-strip-xy"></div></div>
       <div class="chart"><h3>Y to X</h3><div class="tiles" id="c-tiles-yx"></div><div id="c-strip-yx"></div></div>
@@ -400,7 +405,11 @@ function drawA(){const n=A.n,t=+$("a-t").value,k=+$("a-k").value,eps=+$("a-eps")
    <tr><td><span class="sw" style="background:var(--ink)"></span>X and Y together</td>${cell(rj,hj)}</tr>`;
   $("a-note").textContent=hx===null||hy===null||hj===null?"A block of this window never returns within the orbit. In the average over windows such blocks are handled by a model of the unobserved tail of return times."
     :"This window contributes [h(X) + h(Y) − h(X,Y)] / k = "+fmt((hx+hy-hj)/k,2)+" nats. A single window is noisy, and the estimate is the average over all windows of the orbit.";}
-function newA(){A.data=twoTap(A.n,A.seed,0.1,0.9,0.6);drawA();}
+function newA(){const hen=$("a-model").value==="henon";
+  A.data=hen?henon(A.n,A.seed,0.3):twoTap(A.n,A.seed,0.1,0.9,0.6);
+  $("a-desc").innerHTML=hen?"Model. Two Hénon maps, x<sub>t+1</sub> = 1.4 − x<sub>t</sub><sup>2</sup> + 0.3 x<sub>t−1</sub> driving y<sub>t+1</sub> = 1.4 − (c x<sub>t</sub> + (1 − c) y<sub>t</sub>) y<sub>t</sub> + 0.3 y<sub>t−1</sub> with c = 0.3, 400 samples.":"Model. X is white Gaussian noise and Y = 0.1 X<sub>t</sub> + 0.9 X<sub>t−1</sub> + 0.6 ξ<sub>t</sub>, 400 samples.";
+  drawA();}
+$("a-model").addEventListener("change",newA);
 ["a-t","a-k","a-eps","a-J"].forEach(i=>$(i).addEventListener("input",drawA));
 $("a-new").addEventListener("click",()=>{A.seed++;newA();});
 
@@ -425,8 +434,10 @@ function drawSweep(p){const Wd=720,H=230,L=46,R=14,T=12,Bt=52,host=$("b-sweep");
   host.appendChild(svg);}
 function runB(){const p=readB();
   $("b-b-v").textContent=p.b.toFixed(2);$("b-s-v").textContent=p.s.toFixed(1);$("b-N-v").textContent=p.n;$("b-k-v").textContent=p.k;$("b-eps-v").textContent=p.eps.toFixed(2);$("b-J-v").textContent=p.J;
-  $("b-exact").textContent="In the limit of long blocks and zero tolerance its mutual information rate is "+tapValues(0.1*p.b,0.9*p.b,p.s).mi.toFixed(3)+" nats per sample.";
-  const key=[B.seed,p.b,p.s,p.n,p.k,p.J].join("|");if(B.key!==key){B.key=key;B.sweep={};B.data=twoTap(p.n,B.seed,0.1*p.b,0.9*p.b,p.s);}
+  const hen=$("b-model").value==="henon";
+  $("b-desc").innerHTML=hen?"Model. Two Hénon maps. X is autonomous and enters the equation of Y with weight c. At c = 0 the two maps are independent. The dynamics are deterministic, so the value depends on the tolerance and has no closed form."
+    :"Model. Y = c (0.1 X<sub>t</sub> + 0.9 X<sub>t−1</sub>) + s ξ<sub>t</sub>, with X white Gaussian noise. At c = 0 the two series are independent. In the limit of long blocks and zero tolerance its mutual information rate is "+tapValues(0.1*p.b,0.9*p.b,p.s).mi.toFixed(3)+" nats per sample.";
+  const key=[hen,B.seed,p.b,p.s,p.n,p.k,p.J].join("|");if(B.key!==key){B.key=key;B.sweep={};B.data=hen?henon(p.n,B.seed,p.b):twoTap(p.n,B.seed,0.1*p.b,0.9*p.b,p.s);}
   const [x,y]=B.data,spec=miTerms(p.k),shifts=shiftsFor(p.n,B.seed),job=e=>({tag:e,a:x,b:y,eps:e,spec,J:p.J,shifts});
   const jobs=[job(p.eps)].concat(GRID.filter(e=>!B.sweep[e]&&e!==p.eps).map(job));
   $("b-busy").textContent="Computing…";
@@ -434,6 +445,9 @@ function runB(){const p=readB();
     if(r.tag===p.eps){tiles("b-tiles",[["Estimate",fmt(s.value),"nats per sample"],["Surrogates",fmt(s.mean),"± "+s.sd.toFixed(3)],["z-score",fmt(s.z,1),s.above+" of 20 surrogates at or above"],["Never return",(100*s.never).toFixed(1)+"%","of the joint windows"]]);
       strip("b-strip",s,"Estimate and surrogates");}
     drawSweep(p);},()=>{$("b-busy").textContent="";});}
+function setModelB(){const hen=$("b-model").value==="henon",c=$("b-b");$("b-sw").style.display=hen?"none":"";
+  c.max=hen?.6:1;c.value=hen?.3:1;runB();}
+$("b-model").addEventListener("change",setModelB);
 function schedB(){clearTimeout(B.timer);B.timer=setTimeout(runB,120);}
 ["b-b","b-s","b-N","b-k","b-eps","b-J"].forEach(i=>$(i).addEventListener("input",schedB));
 $("b-new").addEventListener("click",()=>{B.seed++;runB();});
@@ -452,7 +466,7 @@ function runC(){const name=$("c-model").value,m=MODELS[name],p1=+$("c-p1").value
   let extra="";if(name==="hid"){const v=hiddenValues(p1,p2);extra=" With infinite pasts the exact values are "+v.total.toFixed(3)+" nats for the total and "+v.schreiber.toFixed(3)+" nats for the next sample only.";}
   $("c-desc").innerHTML="Model. "+m.desc+extra;
   const [x,y]=name==="tap"?twoTap(n,Cc.seed,0.1*p1,0.9*p1,p2):name==="henon"?henon(n,Cc.seed,p1):hidden(n,Cc.seed,p1,p2);
-  Cc.cur={x,y,k,one};
+  Cc.cur={x,y,k,one};series("c-series",x,y);
   const spec=teTerms(k,one?1:k),shifts=shiftsFor(n,Cc.seed),res={};
   $("c-busy").textContent="Computing…";$("c-verdict").textContent="";
   Cc.run([{tag:"xy",a:x,b:y,eps,spec,J:8,shifts},{tag:"yx",a:y,b:x,eps,spec,J:8,shifts}],r=>{const s=stats(r);res[r.tag]=s;
@@ -463,6 +477,13 @@ function runC(){const name=$("c-model").value,m=MODELS[name],p1=+$("c-p1").value
        :a&&b?"Flow detected in both directions (z = "+fmt(res.xy.z,1)+" and "+fmt(res.yx.z,1)+")."
        :!a&&b?"Flow detected from Y to X only (z = "+fmt(res.yx.z,1)+")."
        :"No flow detected in either direction at this setting (z = "+fmt(res.xy.z,1)+" and "+fmt(res.yx.z,1)+").";});}
+function series(id,x,y){const n=Math.min(200,x.length),Wd=720,H=150,L=30,R=8,X=i=>L+i/(n-1)*(Wd-L-R),host=$(id);host.innerHTML="";
+  const svg=el("svg",{viewBox:`0 0 ${Wd} ${H}`,role:"img","aria-label":"The first 200 samples of X and Y"});
+  const band=(v,top,bot,col,name)=>{let lo=1e9,hi=-1e9;for(let i=0;i<n;i++){lo=Math.min(lo,v[i]);hi=Math.max(hi,v[i]);}
+    let d="";for(let i=0;i<n;i++)d+=(i?"L":"M")+X(i).toFixed(1)+" "+(bot-(v[i]-lo)/(hi-lo)*(bot-top)).toFixed(1);
+    svg.appendChild(el("path",{d,fill:"none",stroke:col,"stroke-width":1.2,"stroke-linejoin":"round"}));
+    svg.appendChild(el("text",{x:L-8,y:(top+bot)/2+4,"text-anchor":"end",class:"lab"},name));};
+  band(x,6,68,"var(--x)","X");band(y,82,144,"var(--y)","Y");host.appendChild(svg);}
 function schedC(){clearTimeout(Cc.timer);Cc.timer=setTimeout(runC,150);}
 ["c-p1","c-p2","c-N","c-k","c-eps"].forEach(i=>$(i).addEventListener("input",schedC));
 $("c-target").addEventListener("change",runC);$("c-model").addEventListener("change",setModel);
