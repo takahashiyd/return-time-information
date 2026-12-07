@@ -48,6 +48,11 @@ test = rt.surrogate_test(rt.total_transfer_entropy, Y, X, 2, 1.0)    # Y -> X
 
 `python examples/quickstart.py` runs this example and prints the results (under a minute).
 
+## Interactive demos
+
+`docs/index.html` is a self-contained page with three simulations that run the estimators in the browser
+(returns of a window, mutual information against surrogates, direction of the flow). Open it in any browser.
+
 ## Using it on your own data
 
 1. **Format.** A process is a 1-D array of length `N`, or an array of shape `(N, D)` with one column per

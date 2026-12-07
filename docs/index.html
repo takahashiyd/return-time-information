@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Return-time information demos</title>
+<meta name="claude:search" content="Interactive simulations of return-time estimators of mutual information and total transfer entropy. The reader moves sliders for coupling, orbit length, block length and tolerance, and the page simulates one orbit, marks where a window recurs, and compares the estimate with time-shift surrogates. Three panels with line plots, tick rasters and dot strips in blue, orange and grey.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* layout: one reading column; each demo is a card with controls on the left and results on the right */
+:root{
+  --bg:#f4f6f9; --surface:#ffffff; --ink:#1b2430; --muted:#5c6675; --line:#d9dee6; --soft:#eef1f5;
+  --x:#2f5d9e; --y:#c0622b; --null:#8b93a1; --band:#e9edf3;
+  --display:"Newsreader", Georgia, "Times New Roman", serif;
+  --body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12161c; --surface:#1a2028; --ink:#e6eaf0; --muted:#9aa4b2; --line:#2c3440; --soft:#222a34;
+    --x:#6f9be0; --y:#d07a3f; --null:#7c8695; --band:#232b36; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12161c; --surface:#1a2028; --ink:#e6eaf0; --muted:#9aa4b2; --line:#2c3440; --soft:#222a34;
+  --x:#6f9be0; --y:#d07a3f; --null:#7c8695; --band:#232b36; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
+main{max-width:1080px;margin:0 auto;padding:32px 20px 64px;display:flex;flex-direction:column;gap:28px}
+h1{font-family:var(--display);font-weight:600;font-size:2.1rem;line-height:1.15;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:600;font-size:1.45rem;line-height:1.2;margin:0;text-wrap:balance}
+h3{font-size:.8rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
+p{margin:0;max-width:68ch}
+a{color:var(--x)}
+header{display:flex;flex-direction:column;gap:12px}
+.lede{font-size:1.06rem}
+.demo{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.demo .intro{display:flex;flex-direction:column;gap:8px}
+.work{display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:760px){.work{grid-template-columns:minmax(0,1fr)}}
+.controls{display:flex;flex-direction:column;gap:12px}
+.ctl{display:flex;flex-direction:column;gap:2px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:.88rem;color:var(--muted)}
+.ctl label b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--x);margin:2px 0}
+select,button{font:inherit;font-size:.92rem;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer;font-weight:500}
+button:hover{border-color:var(--x)}
+:focus-visible{outline:2px solid var(--x);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.out{display:flex;flex-direction:column;gap:14px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.tile{background:var(--soft);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.tile span{font-size:.78rem;color:var(--muted)}
+.tile b{font-size:1.35rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.tile small{font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.chart{display:flex;flex-direction:column;gap:4px;min-width:0}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.84rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.legend i.ln{height:2px;width:16px;border-radius:0;vertical-align:4px}
+.note{font-size:.88rem;color:var(--muted)}
+.verdict{font-weight:500}
+.busy{font-size:.84rem;color:var(--muted);min-height:1.3em}
+svg text{font-family:var(--body);font-size:12px;fill:var(--muted)}
+svg text.lab{fill:var(--ink);font-weight:500}
+svg .ax{stroke:var(--line);stroke-width:1}
+svg .grid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}
+table.read{border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums;width:100%}
+table.read th,table.read td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--line)}
+table.read th:first-child,table.read td:first-child{text-align:left}
+table.read th{font-weight:500;color:var(--muted);font-size:.8rem}
+.sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);font-size:.8rem;padding:5px 8px;border-radius:5px;opacity:0;transition:opacity .08s;z-index:5;max-width:240px;font-variant-numeric:tabular-nums}
+footer{font-size:.86rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Mutual information and total transfer entropy from return times</h1>
+  <p class="lede">Two processes are observed along one orbit. We measure how long a block of consecutive samples takes to come back within a tolerance ε, for each process alone and for the two together. The three demos below run the estimators in your browser on freshly simulated orbits.</p>
+  <p class="note">Companion to the paper by J.-R. Chazottes, S. Gallo and D. Y. Takahashi. The Python package is at <a href="https://github.com/takahashiyd/return-time-information">github.com/takahashiyd/return-time-information</a>. All values are in nats.</p>
+</header>
+
+<section class="demo" id="d1">
+  <div class="intro">
+    <h2>1. A window and its returns</h2>
+    <p>Pick a window of k samples. A tick marks every later time at which the window recurs within ε, for X alone, for Y alone, and for both at once. When X and Y are dependent the joint window returns sooner than independence would predict, and that excess is the mutual information.</p>
+  </div>
+  <div class="work">
+    <div class="controls">
+      <div class="ctl"><label for="a-t">Start of the window <b id="a-t-v"></b></label><input type="range" id="a-t" min="0" max="399" step="1" value="120"></div>
+      <div class="ctl"><label for="a-k">Block length k <b id="a-k-v"></b></label><input type="range" id="a-k" min="1" max="4" step="1" value="2"></div>
+      <div class="ctl"><label for="a-eps">Tolerance ε <b id="a-eps-v"></b></label><input type="range" id="a-eps" min="0.3" max="1.5" step="0.05" value="0.9"></div>
+      <div class="ctl"><label for="a-J">Return recorded, J <b id="a-J-v"></b></label><input type="range" id="a-J" min="1" max="8" step="1" value="4"></div>
+      <div class="btns"><button id="a-new" type="button">New orbit</button></div>
+      <p class="note">Model. X is white Gaussian noise and Y = 0.1 X<sub>t</sub> + 0.9 X<sub>t−1</sub> + 0.6 ξ<sub>t</sub>, 400 samples.</p>
+    </div>
+    <div class="out">
+      <div class="chart"><div id="a-chart"></div>
+        <div class="legend"><span><i style="background:var(--x)"></i>X</span><span><i style="background:var(--y)"></i>Y</span><span><i style="background:var(--ink)"></i>X and Y together</span><span>Large marker, the J-th return</span></div>
+      </div>
+      <table class="read" id="a-table"></table>
+      <p class="note" id="a-note"></p>
+    </div>
+  </div>
+</section>
+
+<section class="demo" id="d2">
+  <div class="intro">
+    <h2>2. Mutual information against surrogates</h2>
+    <p>The estimate averages the contribution of every window of the orbit. Each surrogate shifts X in time, which keeps both series intact and removes their alignment. Set the coupling strength to zero and the estimate falls inside the surrogates.</p>
+  </div>
+  <div class="work">
+    <div class="controls">
+      <div class="ctl"><label for="b-b">Coupling strength c <b id="b-b-v"></b></label><input type="range" id="b-b" min="0" max="1" step="0.05" value="1"></div>
+      <div class="ctl"><label for="b-s">Noise s <b id="b-s-v"></b></label><input type="range" id="b-s" min="0.3" max="2" step="0.1" value="0.6"></div>
+      <div class="ctl"><label for="b-N">Orbit length N <b id="b-N-v"></b></label><input type="range" id="b-N" min="0" max="3" step="1" value="1"></div>
+      <div class="ctl"><label for="b-k">Block length k <b id="b-k-v"></b></label><input type="range" id="b-k" min="1" max="4" step="1" value="3"></div>
+      <div class="ctl"><label for="b-eps">Tolerance ε <b id="b-eps-v"></b></label><input type="range" id="b-eps" min="0.3" max="1.5" step="0.05" value="0.9"></div>
+      <div class="ctl"><label for="b-J">Return recorded, J <b id="b-J-v"></b></label><input type="range" id="b-J" min="0" max="4" step="1" value="3"></div>
+      <div class="btns"><button id="b-new" type="button">New orbit</button><button id="b-rule" type="button">Set ε by the 2% rule</button></div>
+      <p class="note">Model. Y = c (0.1 X<sub>t</sub> + 0.9 X<sub>t−1</sub>) + s ξ<sub>t</sub>, with X white Gaussian noise. At c = 0 the two series are independent. <span id="b-exact"></span></p>
+    </div>
+    <div class="out">
+      <div class="tiles" id="b-tiles"></div>
+      <div class="chart"><h3>Estimate and 20 surrogates</h3><div id="b-strip"></div></div>
+      <div class="chart"><h3>Across tolerances</h3><div id="b-sweep"></div>
+        <div class="legend"><span><i class="ln" style="background:var(--x)"></i>Estimate</span><span><i class="ln" style="background:var(--null)"></i>Mean of the surrogates</span><span>Open marker, more than 2% of the joint windows never return</span></div>
+      </div>
+      <div class="busy" id="b-busy"></div>
+    </div>
+  </div>
+</section>
+
+<section class="demo" id="d3">
+  <div class="intro">
+    <h2>3. Direction of the flow</h2>
+    <p>The total transfer entropy asks how much the past of one process tells about the whole future block of the other, beyond that process's own past. In all three models X drives Y and Y does not drive X. Each direction is tested against surrogates that shift its source.</p>
+  </div>
+  <div class="work">
+    <div class="controls">
+      <div class="ctl"><label for="c-model">Model</label>
+        <select id="c-model"><option value="tap">Linear Gaussian</option><option value="henon">Coupled Hénon maps</option><option value="hid">Hidden slow variable</option></select></div>
+      <div class="ctl" id="c-p1w"><label for="c-p1"><span id="c-p1-l"></span> <b id="c-p1-v"></b></label><input type="range" id="c-p1" min="0" max="1" step="0.05" value="0.9"></div>
+      <div class="ctl" id="c-p2w"><label for="c-p2"><span id="c-p2-l"></span> <b id="c-p2-v"></b></label><input type="range" id="c-p2" min="0.3" max="4" step="0.1" value="0.6"></div>
+      <div class="ctl"><label for="c-N">Orbit length N <b id="c-N-v"></b></label><input type="range" id="c-N" min="0" max="3" step="1" value="2"></div>
+      <div class="ctl"><label for="c-k">Block length k <b id="c-k-v"></b></label><input type="range" id="c-k" min="1" max="3" step="1" value="2"></div>
+      <div class="ctl"><label for="c-eps">Tolerance ε <b id="c-eps-v"></b></label><input type="range" id="c-eps" min="0.2" max="1.5" step="0.05" value="1"></div>
+      <div class="ctl"><label for="c-target">Future of the target</label>
+        <select id="c-target"><option value="total">Whole block of k samples (total)</option><option value="one">Next sample only (Schreiber)</option></select></div>
+      <div class="btns"><button id="c-new" type="button">New orbit</button><button id="c-rule" type="button">Set ε by the 2% rule</button></div>
+      <p class="note" id="c-desc"></p>
+    </div>
+    <div class="out">
+      <p class="verdict" id="c-verdict"></p>
+      <div class="chart"><h3>X to Y</h3><div class="tiles" id="c-tiles-xy"></div><div id="c-strip-xy"></div></div>
+      <div class="chart"><h3>Y to X</h3><div class="tiles" id="c-tiles-yx"></div><div id="c-strip-yx"></div></div>
+      <div class="legend"><span><i style="background:var(--x)"></i>Estimate on the orbit</span><span><i style="background:var(--null)"></i>Surrogates</span></div>
+      <div class="busy" id="c-busy"></div>
+    </div>
+  </div>
+</section>
+
+<footer><p>The estimates are values at block length k and tolerance ε. They are compared with surrogates computed at the same k and ε, not with the limiting rates.</p></footer>
+</main>
+<div id="tip"></div>
+
+<script id="engine">
+// Return-time estimators (JavaScript port of rtinfo/estimators.py for one-dimensional processes).
+const EULER_GAMMA = 0.5772156649015329;
+
+function digamma(x) {
+  let r = 0;
+  while (x < 6) { r -= 1 / x; x += 1; }
+  const f = 1 / (x * x);
+  return r + Math.log(x) - 0.5 / x - f * (1 / 12 - f * (1 / 120 - f * (1 / 252 - f * (1 / 240 - f / 132))));
+}
+
+// Circular lags w..n-w are searched. For each reference window and each term (sign, ka, kb) we record the number of
+// returns, the index of the J-th return and the index of the first return (indices count from the first admissible lag).
+function blockStats(a, b, eps, terms, J, w, shifts) {
+  const n = a.length, C = n - 2 * w + 1;
+  const ea = typeof eps === "number" ? eps : eps[0], eb = typeof eps === "number" ? eps : eps[1];
+  let maxA = 0, maxB = 0, minA = 1e9;
+  for (const [, ka, kb] of terms) { if (ka) { maxA = Math.max(maxA, ka); minA = Math.min(minA, ka); } maxB = Math.max(maxB, kb); }
+  const ext = (v, L) => { const o = new Float64Array(2 * n + L + 1); for (let i = 0; i < o.length; i++) o[i] = v[i % n]; return o; };
+  const a2 = ext(a, maxA), b2 = ext(b, maxB);
+  const sh = [0].concat(shifts || []);
+  const nt = terms.length;
+  const store = [];
+  for (let si = 0; si < sh.length; si++) {
+    const row = [];
+    for (let i = 0; i < nt; i++) {
+      if (!terms[i][1] && si > 0) { row.push(store[0][i]); continue; }
+      row.push({ cnt: new Int32Array(n), iJ: new Int32Array(n).fill(-1), i1: new Int32Array(n).fill(-1) });
+    }
+    store.push(row);
+  }
+  const cnt = new Int32Array(nt);
+  for (let si = 0; si < sh.length; si++) {
+    const s = ((sh[si] % n) + n) % n, bOnly = si === 0;
+    for (let t = 0; t < n; t++) {
+      const ta = (t - s + n) % n;
+      cnt.fill(0);
+      for (let l = w; l <= n - w; l++) {
+        let ma = 0;
+        if (maxA) {
+          while (ma < maxA && Math.abs(a2[ta + ma] - a2[ta + ma + l]) < ea) ma++;
+          if (ma < minA && !bOnly) continue;
+        }
+        let mb = 0;
+        while (mb < maxB && Math.abs(b2[t + mb] - b2[t + mb + l]) < eb) mb++;
+        for (let i = 0; i < nt; i++) {
+          const ka = terms[i][1], kb = terms[i][2];
+          if (!ka && !bOnly) continue;
+          if (ma >= ka && mb >= kb) {
+            const st = store[si][i], c = ++cnt[i];
+            if (c === 1) st.i1[t] = l - w;
+            if (c === J) st.iJ[t] = l - w;
+          }
+        }
+      }
+      for (let i = 0; i < nt; i++) if (terms[i][1] || bOnly) store[si][i].cnt[t] = cnt[i];
+    }
+  }
+  return { store, n, C, nShift: sh.length };
+}
+
+function hValues(st, J, w, n, psiInt) {
+  const C = n - 2 * w + 1, m = st.cnt.length, out = new Float64Array(m);
+  let nNever = 0;
+  for (let t = 0; t < m; t++) {
+    if (st.iJ[t] >= 0) out[t] = psiInt[st.iJ[t] + 1] - psiInt[J];
+    else out[t] = psiInt[C + 1] - psiInt[st.cnt[t] + 1];
+    if (st.cnt[t] === 0) nNever++;
+  }
+  if (nNever > 0 && m - nNever >= 3) {
+    const r1 = new Float64Array(m), ret = [];
+    for (let t = 0; t < m; t++) { r1[t] = st.cnt[t] === 0 ? C : st.i1[t] + 1; if (st.cnt[t] > 0) ret.push(r1[t]); }
+    ret.sort((x, y) => x - y);
+    const t0 = ret.length % 2 ? ret[(ret.length - 1) / 2] : 0.5 * (ret[ret.length / 2 - 1] + ret[ret.length / 2]);
+    let exposure = 0, events = 0, total = 0;
+    for (let t = 0; t < m; t++) { total += r1[t]; if (r1[t] > t0) { exposure += r1[t] - t0; if (st.cnt[t] > 0) events++; } }
+    const rate = events > 0 && exposure > 0 ? events / exposure : (m - nNever) / total;
+    const K = 20000, dx = 40 / rate / (K - 1);
+    let num = 0, den = 0;
+    for (let i = 0; i < K; i++) {
+      const x = i * dx, p = rate * Math.exp(-rate * x), wgt = i === 0 || i === K - 1 ? 0.5 : 1;
+      num += wgt * digamma(C + x) * p; den += wgt * p;
+    }
+    const tail = num / den + EULER_GAMMA;
+    for (let t = 0; t < m; t++) if (st.cnt[t] === 0) out[t] = tail;
+  }
+  return { h: out, never: nNever / m };
+}
+
+// Average over all reference windows of sum_i sign_i h(block_i), for the orbit and for circular shifts of a.
+function estimate(a, b, eps, terms, largest, J, w, shifts, scale) {
+  const n = a.length, bs = blockStats(a, b, eps, terms, J, w, shifts);
+  const psiInt = new Float64Array(n + 3); for (let i = 1; i < n + 3; i++) psiInt[i] = digamma(i);
+  const values = [], never = [], cache = new Map();
+  for (let si = 0; si < bs.nShift; si++) {
+    let total = 0, frac = 0;
+    for (let i = 0; i < terms.length; i++) {
+      const st = bs.store[si][i];
+      let r = cache.get(st); if (!r) { r = hValues(st, J, w, n, psiInt); r.mean = r.h.reduce((p, q) => p + q, 0) / n; if (!terms[i][1]) cache.set(st, r); }
+      total += terms[i][0] * r.mean;
+      if (i === largest) frac = r.never;
+    }
+    values.push(total * (scale || 1)); never.push(frac);
+  }
+  return { values, never };
+}
+
+const miTerms = k => ({ terms: [[1, k, 0], [1, 0, k], [-1, k, k]], largest: 2, scale: 1 / k });
+const teTerms = (past, future) => ({ terms: [[1, 0, past + future], [1, past, past], [-1, 0, past], [-1, past, past + future]], largest: 3, scale: 1 });
+
+if (typeof module !== "undefined") module.exports = { estimate, miTerms, teTerms, digamma };
+
+</script>
+<script>
+"use strict";
+// ---------- random numbers and models ----------
+function rng(seed){let a=seed>>>0;const u=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};
+  return {u,n:()=>Math.sqrt(-2*Math.log(1-u()))*Math.cos(2*Math.PI*u()),int:(lo,hi)=>lo+Math.floor(u()*(hi-lo))};}
+function standardize(v){const n=v.length;let m=0;for(const x of v)m+=x;m/=n;let s=0;for(const x of v)s+=(x-m)*(x-m);s=Math.sqrt(s/n);return Float64Array.from(v,x=>(x-m)/s);}
+function twoTap(n,seed,a,b,s){const r=rng(seed),x=new Float64Array(n+1),y=new Float64Array(n);for(let i=0;i<=n;i++)x[i]=r.n();
+  for(let i=0;i<n;i++)y[i]=a*x[i+1]+b*x[i]+s*r.n();return [standardize(x.subarray(1)),standardize(y)];}
+function henon(n,seed,c){const r=rng(seed),burn=500,m=n+burn+2,x=new Float64Array(m),y=new Float64Array(m);
+  x[0]=.2*r.u()-.1;x[1]=.2*r.u()-.1;y[0]=.2*r.u()-.1;y[1]=.2*r.u()-.1;
+  for(let t=1;t<m-1;t++){x[t+1]=1.4-x[t]*x[t]+.3*x[t-1];y[t+1]=1.4-(c*x[t]+(1-c)*y[t])*y[t]+.3*y[t-1];}
+  return [standardize(x.subarray(burn+2)),standardize(y.subarray(burn+2))];}
+function hidden(n,seed,phi,s){const r=rng(seed),burn=500,m=n+burn,x=new Float64Array(m),y=new Float64Array(m);let z=0;
+  for(let t=0;t<m;t++){x[t]=r.n();}
+  for(let t=0;t<m;t++){z=t?phi*z+x[t-1]:0;y[t]=z+s*r.n();}
+  return [standardize(x.subarray(burn)),standardize(y.subarray(burn))];}
+function tapValues(a,b,s){const A=a*a+b*b+s*s,B=2*a*b,root=Math.sqrt(A*A-B*B),s2=.5*(A+root);return {mi:.5*Math.log(s2/(s*s))};}
+function hiddenValues(phi,s){const c=s*s*(1-phi*phi)-1,P=.5*(-c+Math.sqrt(c*c+4*s*s)),Pf=P*s*s/(P+s*s),g=phi*Pf/P,Ps=(Pf-g*g*P)/(1-g*g);
+  return {schreiber:.5*Math.log(P/Pf),total:.5*Math.log(P/Ps)};}
+
+// ---------- small helpers ----------
+const $=id=>document.getElementById(id), W=2, NS=[500,1000,2000,4000], JS=[1,2,4,8,16], GRID=[0.5,0.6,0.75,0.9,1.0,1.25,1.5];
+const NSVG="http://www.w3.org/2000/svg";
+function el(tag,attrs,text){const e=document.createElementNS(NSVG,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;return e;}
+const fmt=(v,d=3)=>(v<0?"−":"")+Math.abs(v).toFixed(d);
+function ticks(lo,hi,n){const span=hi-lo,step0=Math.pow(10,Math.floor(Math.log10(span/n)));const step=[1,2,5,10].map(m=>m*step0).find(s=>span/s<=n)||step0*10;
+  const out=[];for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9;v+=step)out.push(Math.abs(v)<1e-12?0:v);return out;}
+const tip=$("tip");
+document.addEventListener("mousemove",e=>{const t=e.target.closest&&e.target.closest("[data-tip]");if(!t){tip.style.opacity=0;return;}
+  tip.textContent=t.getAttribute("data-tip");tip.style.opacity=1;tip.style.left=Math.min(e.clientX+12,innerWidth-250)+"px";tip.style.top=(e.clientY+14)+"px";});
+function tiles(id,items){$(id).innerHTML=items.map(([l,v,s])=>`<div class="tile"><span>${l}</span><b>${v}</b>${s?`<small>${s}</small>`:""}</div>`).join("");}
+function stats(r){const nul=r.values.slice(1),m=nul.reduce((a,b)=>a+b,0)/nul.length,sd=Math.sqrt(nul.reduce((a,b)=>a+(b-m)*(b-m),0)/nul.length);
+  return {value:r.values[0],nul,mean:m,sd,z:(r.values[0]-m)/sd,never:r.never[0],above:nul.filter(v=>v>=r.values[0]).length};}
+function shiftsFor(n,seed){const r=rng(seed+77),lo=Math.floor(n/10);return Array.from({length:20},()=>r.int(lo,n-lo));}
+
+// ---------- worker ----------
+const workerSrc=$("engine").textContent+`
+onmessage=e=>{const d=e.data;const r=estimate(d.a,d.b,d.eps,d.spec.terms,d.spec.largest,d.J,${W},d.shifts,d.spec.scale);postMessage({tag:d.tag,values:r.values,never:r.never});};`;
+const workerUrl=URL.createObjectURL(new Blob([workerSrc],{type:"text/javascript"}));
+function makeQueue(){let w=null,gen=0;
+  return function run(jobs,onResult,onDone){gen++;const g=gen;if(w)w.terminate();
+    try{w=new Worker(workerUrl);}catch(err){w=null;}
+    let i=0;const next=()=>{if(g!==gen)return;if(i>=jobs.length){onDone&&onDone();return;}const job=jobs[i++];
+      if(w){w.onmessage=e=>{if(g!==gen)return;onResult(e.data);next();};w.onerror=()=>{if(g!==gen)return;w.terminate();w=null;i--;next();};w.postMessage(job);}
+      else setTimeout(()=>{if(g!==gen)return;const r=estimate(job.a,job.b,job.eps,job.spec.terms,job.spec.largest,job.J,W,job.shifts,job.spec.scale);onResult({tag:job.tag,values:r.values,never:r.never});next();},10);};
+    next();};}
+
+// ---------- strip chart: estimate and surrogates on one axis ----------
+function strip(id,s,label){const Wd=720,H=96,L=14,R=14,y0=44,host=$(id);host.innerHTML="";
+  const all=s.nul.concat([s.value,0]);let lo=Math.min(...all),hi=Math.max(...all);const pad=(hi-lo||.01)*.12;lo-=pad;hi+=pad;
+  const X=v=>L+(v-lo)/(hi-lo)*(Wd-L-R),svg=el("svg",{viewBox:`0 0 ${Wd} ${H}`,role:"img","aria-label":label});
+  svg.appendChild(el("line",{x1:L,x2:Wd-R,y1:y0+18,y2:y0+18,class:"ax"}));
+  for(const t of ticks(lo,hi,7)){svg.appendChild(el("line",{x1:X(t),x2:X(t),y1:y0+18,y2:y0+22,class:"ax"}));svg.appendChild(el("text",{x:X(t),y:y0+36,"text-anchor":"middle"},fmt(t,2)));}
+  svg.appendChild(el("line",{x1:X(0),x2:X(0),y1:y0-26,y2:y0+18,class:"grid"}));
+  svg.appendChild(el("rect",{x:X(s.mean-2*s.sd),width:Math.max(1,X(s.mean+2*s.sd)-X(s.mean-2*s.sd)),y:y0-14,height:28,fill:"var(--band)",rx:3,"data-tip":"Mean of the surrogates ± 2 standard deviations"}));
+  const sorted=s.nul.slice().sort((a,b)=>a-b);let prev=-1e9,lev=0;
+  for(const v of sorted){const x=X(v);lev=x-prev<9?lev+1:0;prev=x;const dy=((lev%3)-1)*8*(lev?1:0);
+    svg.appendChild(el("circle",{cx:x,cy:y0+dy,r:4,fill:"var(--null)",stroke:"var(--surface)","stroke-width":1.5,"data-tip":"Surrogate "+fmt(v)+" nats"}));}
+  const xv=X(s.value);svg.appendChild(el("line",{x1:xv,x2:xv,y1:y0-22,y2:y0+18,stroke:"var(--x)","stroke-width":2}));
+  svg.appendChild(el("circle",{cx:xv,cy:y0,r:7,fill:"var(--x)",stroke:"var(--surface)","stroke-width":2,"data-tip":"Estimate "+fmt(s.value)+" nats, z = "+fmt(s.z,1)}));
+  svg.appendChild(el("text",{x:Math.min(Math.max(xv,L+30),Wd-R-30),y:y0-28,"text-anchor":"middle",class:"lab"},"estimate "+fmt(s.value)));
+  host.appendChild(svg);}
+
+// ---------- demo 1 ----------
+const A={seed:11,n:400};
+function drawA(){const n=A.n,t=+$("a-t").value,k=+$("a-k").value,eps=+$("a-eps").value,J=+$("a-J").value;
+  $("a-t-v").textContent=t;$("a-k-v").textContent=k;$("a-eps-v").textContent=eps.toFixed(2);$("a-J-v").textContent=J;
+  const [x,y]=A.data,at=(v,i)=>v[((i%n)+n)%n];
+  const rx=[],ry=[],rj=[];
+  for(let l=W;l<=n-W;l++){let mx=true,my=true;for(let j=0;j<k;j++){if(Math.abs(at(x,t+j)-at(x,t+j+l))>=eps)mx=false;if(Math.abs(at(y,t+j)-at(y,t+j+l))>=eps)my=false;}
+    if(mx)rx.push(l);if(my)ry.push(l);if(mx&&my)rj.push(l);}
+  const Wd=820,H=330,L=66,R=12,X=i=>L+i/(n-1)*(Wd-L-R),host=$("a-chart");host.innerHTML="";
+  const svg=el("svg",{viewBox:`0 0 ${Wd} ${H}`,role:"img","aria-label":"The two series with the selected window and its returns"});
+  const band=(v,top,bot,col,name)=>{let lo=1e9,hi=-1e9;for(const q of v){lo=Math.min(lo,q);hi=Math.max(hi,q);}
+    let d="";for(let i=0;i<n;i++)d+=(i?"L":"M")+X(i).toFixed(1)+" "+(bot-(v[i]-lo)/(hi-lo)*(bot-top)).toFixed(1);
+    svg.appendChild(el("path",{d,fill:"none",stroke:col,"stroke-width":1.2,"stroke-linejoin":"round",opacity:.9}));
+    svg.appendChild(el("text",{x:L-10,y:(top+bot)/2+4,"text-anchor":"end",class:"lab"},name));};
+  for(let j=0;j<k;j++){const i=(t+j)%n;svg.appendChild(el("rect",{x:X(i)-2,y:8,width:4,height:206,fill:"var(--band)"}));}
+  band(x,14,100,"var(--x)","X");band(y,118,204,"var(--y)","Y");
+  svg.appendChild(el("path",{d:`M${X(t)-6} 2 L${X(t)+6} 2 L${X(t)} 10 Z`,fill:"var(--ink)","data-tip":"Selected window, samples "+t+" to "+(t+k-1)}));
+  const row=(lags,yc,col,name)=>{svg.appendChild(el("line",{x1:L,x2:Wd-R,y1:yc,y2:yc,class:"ax"}));
+    svg.appendChild(el("text",{x:L-10,y:yc+4,"text-anchor":"end"},name));
+    lags.forEach((l,i)=>{const xx=X((t+l)%n),isJ=i===J-1;
+      svg.appendChild(el("line",{x1:xx,x2:xx,y1:yc-8,y2:yc+8,stroke:col,"stroke-width":isJ?2.5:1.5,"data-tip":"Return "+(i+1)+" at lag "+l}));
+      if(isJ)svg.appendChild(el("circle",{cx:xx,cy:yc-12,r:4.5,fill:col,stroke:"var(--surface)","stroke-width":1.5,"data-tip":"The J-th return, lag "+l}));});};
+  row(rx,238,"var(--x)","X");row(ry,268,"var(--y)","Y");row(rj,298,"var(--ink)","both");
+  for(const tk of [0,100,200,300,399])svg.appendChild(el("text",{x:X(tk),y:H-4,"text-anchor":"middle"},tk));
+  host.appendChild(svg);
+  const C=n-2*W+1,h=lags=>lags.length>=J?digamma(lags[J-1]-W+1)-digamma(J):lags.length?digamma(C+1)-digamma(lags.length+1):null;
+  const hx=h(rx),hy=h(ry),hj=h(rj),cell=(lags,hv)=>`<td>${lags.length}</td><td>${lags.length>=J?lags[J-1]:"fewer than J"}</td><td>${hv===null?"no return":fmt(hv,2)}</td>`;
+  $("a-table").innerHTML=`<tr><th>Block</th><th>Returns</th><th>Lag of the J-th return</th><th>h, estimate of −log P(ball)</th></tr>
+   <tr><td><span class="sw" style="background:var(--x)"></span>X</td>${cell(rx,hx)}</tr><tr><td><span class="sw" style="background:var(--y)"></span>Y</td>${cell(ry,hy)}</tr>
+   <tr><td><span class="sw" style="background:var(--ink)"></span>X and Y together</td>${cell(rj,hj)}</tr>`;
+  $("a-note").textContent=hx===null||hy===null||hj===null?"A block of this window never returns within the orbit. In the average over windows such blocks are handled by a model of the unobserved tail of return times."
+    :"This window contributes [h(X) + h(Y) − h(X,Y)] / k = "+fmt((hx+hy-hj)/k,2)+" nats. A single window is noisy, and the estimate is the average over all windows of the orbit.";}
+function newA(){A.data=twoTap(A.n,A.seed,0.1,0.9,0.6);drawA();}
+["a-t","a-k","a-eps","a-J"].forEach(i=>$(i).addEventListener("input",drawA));
+$("a-new").addEventListener("click",()=>{A.seed++;newA();});
+
+// ---------- demo 2 ----------
+const B={seed:5,run:makeQueue(),sweep:{},timer:0};
+function readB(){return {b:+$("b-b").value,s:+$("b-s").value,n:NS[+$("b-N").value],k:+$("b-k").value,eps:+$("b-eps").value,J:JS[+$("b-J").value]};}
+function drawSweep(p){const Wd=720,H=230,L=46,R=14,T=12,Bt=52,host=$("b-sweep");host.innerHTML="";
+  const pts=GRID.filter(e=>B.sweep[e]).map(e=>({e,...B.sweep[e]}));
+  const svg=el("svg",{viewBox:`0 0 ${Wd} ${H}`,role:"img","aria-label":"Estimate and surrogate mean at each tolerance"});
+  let lo=0,hi=.1;for(const q of pts){lo=Math.min(lo,q.value,q.mean-2*q.sd);hi=Math.max(hi,q.value,q.mean+2*q.sd);}hi*=1.1;lo=lo<0?lo*1.2:0;
+  const X=e=>L+(e-0.3)/(1.5-0.3)*(Wd-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-Bt);
+  for(const t of ticks(lo,hi,5)){svg.appendChild(el("line",{x1:L,x2:Wd-R,y1:Y(t),y2:Y(t),class:t===0?"ax":"grid"}));svg.appendChild(el("text",{x:L-8,y:Y(t)+4,"text-anchor":"end"},fmt(t,2)));}
+  for(const e of GRID)svg.appendChild(el("text",{x:X(e),y:H-Bt+16,"text-anchor":"middle"},e));
+  svg.appendChild(el("text",{x:L-8,y:H-Bt+34,"text-anchor":"end"},"never"));
+  svg.appendChild(el("text",{x:(L+Wd-R)/2,y:H-2,"text-anchor":"middle"},"tolerance ε"));
+  svg.appendChild(el("line",{x1:X(p.eps),x2:X(p.eps),y1:T,y2:H-Bt,stroke:"var(--ink)","stroke-width":1,"stroke-dasharray":"4 3","data-tip":"Current tolerance "+p.eps.toFixed(2)}));
+  const path=(key,col)=>{if(pts.length>1)svg.appendChild(el("path",{d:pts.map((q,i)=>(i?"L":"M")+X(q.e)+" "+Y(q[key])).join(""),fill:"none",stroke:col,"stroke-width":2}));};
+  path("mean","var(--null)");path("value","var(--x)");
+  for(const q of pts){svg.appendChild(el("circle",{cx:X(q.e),cy:Y(q.mean),r:3.5,fill:"var(--null)",stroke:"var(--surface)","stroke-width":1.5,"data-tip":"ε = "+q.e+", surrogate mean "+fmt(q.mean)}));
+    const open=q.never>0.02;svg.appendChild(el("circle",{cx:X(q.e),cy:Y(q.value),r:5,fill:open?"var(--surface)":"var(--x)",stroke:"var(--x)","stroke-width":2,"data-tip":"ε = "+q.e+", estimate "+fmt(q.value)+", z = "+fmt(q.z,1)+", "+(100*q.never).toFixed(1)+"% never return"}));
+    svg.appendChild(el("text",{x:X(q.e),y:H-Bt+34,"text-anchor":"middle"},(100*q.never).toFixed(q.never<.1?1:0)+"%"));}
+  host.appendChild(svg);}
+function runB(){const p=readB();
+  $("b-b-v").textContent=p.b.toFixed(2);$("b-s-v").textContent=p.s.toFixed(1);$("b-N-v").textContent=p.n;$("b-k-v").textContent=p.k;$("b-eps-v").textContent=p.eps.toFixed(2);$("b-J-v").textContent=p.J;
+  $("b-exact").textContent="In the limit of long blocks and zero tolerance its mutual information rate is "+tapValues(0.1*p.b,0.9*p.b,p.s).mi.toFixed(3)+" nats per sample.";
+  const key=[B.seed,p.b,p.s,p.n,p.k,p.J].join("|");if(B.key!==key){B.key=key;B.sweep={};B.data=twoTap(p.n,B.seed,0.1*p.b,0.9*p.b,p.s);}
+  const [x,y]=B.data,spec=miTerms(p.k),shifts=shiftsFor(p.n,B.seed),job=e=>({tag:e,a:x,b:y,eps:e,spec,J:p.J,shifts});
+  const jobs=[job(p.eps)].concat(GRID.filter(e=>!B.sweep[e]&&e!==p.eps).map(job));
+  $("b-busy").textContent="Computing…";
+  B.run(jobs,r=>{const s=stats(r);if(GRID.includes(r.tag))B.sweep[r.tag]=s;
+    if(r.tag===p.eps){tiles("b-tiles",[["Estimate",fmt(s.value),"nats per sample"],["Surrogates",fmt(s.mean),"± "+s.sd.toFixed(3)],["z-score",fmt(s.z,1),s.above+" of 20 surrogates at or above"],["Never return",(100*s.never).toFixed(1)+"%","of the joint windows"]]);
+      strip("b-strip",s,"Estimate and surrogates");}
+    drawSweep(p);},()=>{$("b-busy").textContent="";});}
+function schedB(){clearTimeout(B.timer);B.timer=setTimeout(runB,120);}
+["b-b","b-s","b-N","b-k","b-eps","b-J"].forEach(i=>$(i).addEventListener("input",schedB));
+$("b-new").addEventListener("click",()=>{B.seed++;runB();});
+$("b-rule").addEventListener("click",()=>{const e=GRID.find(g=>B.sweep[g]&&B.sweep[g].never<=0.02);if(e){$("b-eps").value=e;runB();}else $("b-busy").textContent="No tolerance of the grid keeps the never-returning windows below 2%. Use a longer orbit or a shorter block.";});
+
+// ---------- demo 3 ----------
+const MODELS={tap:{p1:["Coupling strength c",0,1,.05,1],p2:["Noise s",.3,2,.1,.6],eps:1,desc:"Y = c (0.1 X<sub>t</sub> + 0.9 X<sub>t−1</sub>) + s ξ<sub>t</sub>, with X white Gaussian noise. At c = 0 the two series are independent."},
+  henon:{p1:["Coupling c",0,.7,.05,.3],p2:null,eps:.4,desc:"Two Hénon maps. The map X is autonomous and enters the equation of Y with weight c. The dynamics are deterministic and chaotic."},
+  hid:{p1:["Memory φ of the hidden variable",0,.95,.05,.9],p2:["Read-out noise s",.5,4,.1,2],eps:1,desc:"X drives a hidden variable Z<sub>t</sub> = φ Z<sub>t−1</sub> + X<sub>t−1</sub>, and Y = Z + s ξ. Only X and Y are observed."}};
+const Cc={seed:3,run:makeQueue(),timer:0,nev:{}};
+function setModel(){const m=MODELS[$("c-model").value];
+  const set=(id,spec)=>{$(id+"w").style.display=spec?"":"none";if(spec){$(id+"-l").textContent=spec[0];const s=$(id);s.min=spec[1];s.max=spec[2];s.step=spec[3];s.value=spec[4];}};
+  set("c-p1",m.p1);set("c-p2",m.p2);$("c-eps").value=m.eps;runC();}
+function runC(){const name=$("c-model").value,m=MODELS[name],p1=+$("c-p1").value,p2=+$("c-p2").value,n=NS[+$("c-N").value],k=+$("c-k").value,eps=+$("c-eps").value,one=$("c-target").value==="one";
+  $("c-p1-v").textContent=p1.toFixed(2);$("c-p2-v").textContent=p2.toFixed(1);$("c-N-v").textContent=n;$("c-k-v").textContent=k;$("c-eps-v").textContent=eps.toFixed(2);
+  let extra="";if(name==="hid"){const v=hiddenValues(p1,p2);extra=" With infinite pasts the exact values are "+v.total.toFixed(3)+" nats for the total and "+v.schreiber.toFixed(3)+" nats for the next sample only.";}
+  $("c-desc").innerHTML="Model. "+m.desc+extra;
+  const [x,y]=name==="tap"?twoTap(n,Cc.seed,0.1*p1,0.9*p1,p2):name==="henon"?henon(n,Cc.seed,p1):hidden(n,Cc.seed,p1,p2);
+  Cc.cur={x,y,k,one};
+  const spec=teTerms(k,one?1:k),shifts=shiftsFor(n,Cc.seed),res={};
+  $("c-busy").textContent="Computing…";$("c-verdict").textContent="";
+  Cc.run([{tag:"xy",a:x,b:y,eps,spec,J:8,shifts},{tag:"yx",a:y,b:x,eps,spec,J:8,shifts}],r=>{const s=stats(r);res[r.tag]=s;
+    tiles("c-tiles-"+r.tag,[["Estimate",fmt(s.value),"nats"],["Surrogates",fmt(s.mean),"± "+s.sd.toFixed(3)],["z-score",fmt(s.z,1),s.above+" of 20 at or above"],["Never return",(100*s.never).toFixed(1)+"%","of the largest block"]]);
+    strip("c-strip-"+r.tag,s,"Estimate and surrogates");},
+   ()=>{$("c-busy").textContent="";const d=s=>s.z>=3&&s.above===0,a=d(res.xy),b=d(res.yx);
+     $("c-verdict").textContent=a&&!b?"Flow detected from X to Y only (z = "+fmt(res.xy.z,1)+" against "+fmt(res.yx.z,1)+")."
+       :a&&b?"Flow detected in both directions (z = "+fmt(res.xy.z,1)+" and "+fmt(res.yx.z,1)+")."
+       :!a&&b?"Flow detected from Y to X only (z = "+fmt(res.yx.z,1)+")."
+       :"No flow detected in either direction at this setting (z = "+fmt(res.xy.z,1)+" and "+fmt(res.yx.z,1)+").";});}
+function schedC(){clearTimeout(Cc.timer);Cc.timer=setTimeout(runC,150);}
+["c-p1","c-p2","c-N","c-k","c-eps"].forEach(i=>$(i).addEventListener("input",schedC));
+$("c-target").addEventListener("change",runC);$("c-model").addEventListener("change",setModel);
+$("c-new").addEventListener("click",()=>{Cc.seed++;runC();});
+$("c-rule").addEventListener("click",()=>{const {x,y,k,one}=Cc.cur,grid=[0.2,0.3,0.4,0.5,0.6,0.75,0.9,1.0,1.25,1.5];let i=0;$("c-busy").textContent="Choosing ε…";
+  const step=()=>{if(i>=grid.length){$("c-busy").textContent="No tolerance up to 1.5 keeps the never-returning windows below 2%.";return;}
+    const r=estimate(x,y,grid[i],[[1,k,k+(one?1:k)]],0,8,W,[],1);if(r.never[0]<=0.02){$("c-eps").value=grid[i];runC();}else{i++;setTimeout(step,0);}};step();});
+
+newA();runB();setModel();
+</script>
+</body>
+</html>
