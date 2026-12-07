@@ -441,7 +441,7 @@ $("b-rule").addEventListener("click",()=>{const e=GRID.find(g=>B.sweep[g]&&B.swe
 
 // ---------- demo 3 ----------
 const MODELS={tap:{p1:["Coupling strength c",0,1,.05,1],p2:["Noise s",.3,2,.1,.6],eps:1,desc:"Y = c (0.1 X<sub>t</sub> + 0.9 X<sub>t−1</sub>) + s ξ<sub>t</sub>, with X white Gaussian noise. At c = 0 the two series are independent."},
-  henon:{p1:["Coupling c",0,.7,.05,.3],p2:null,eps:.4,desc:"Two Hénon maps. The map X is autonomous and enters the equation of Y with weight c. The dynamics are deterministic and chaotic."},
+  henon:{p1:["Coupling c",0,.6,.05,.3],p2:null,eps:.4,desc:"Two Hénon maps. The map X is autonomous and enters the equation of Y with weight c. The dynamics are deterministic and chaotic."},
   hid:{p1:["Memory φ of the hidden variable",0,.95,.05,.9],p2:["Read-out noise s",.5,4,.1,2],eps:1,desc:"X drives a hidden variable Z<sub>t</sub> = φ Z<sub>t−1</sub> + X<sub>t−1</sub>, and Y = Z + s ξ. Only X and Y are observed."}};
 const Cc={seed:3,run:makeQueue(),timer:0,nev:{}};
 function setModel(){const m=MODELS[$("c-model").value];
