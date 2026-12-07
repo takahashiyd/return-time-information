@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rtinfo"
+version = "1.0.0"
+description = "Mutual information and total transfer entropy from return times along a single orbit"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = ["numpy>=2.0", "scipy>=1.10"]
+
+[project.optional-dependencies]
+figures = ["matplotlib>=3.7"]
+
+[tool.setuptools]
+packages = ["rtinfo"]
