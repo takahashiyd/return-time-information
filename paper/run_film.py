@@ -37,7 +37,7 @@ if __name__ == "__main__":
     if a.reverse:
         sound = sound[::-1].copy()
     N = len(image); rng = np.random.default_rng(1)
-    first = np.sort(rng.choice(N, N_REFS, replace=False))                 # exploratory set, not used in the paper
+    first = np.sort(rng.choice(N, N_REFS, replace=False))                 # windows excluded from the six sets below   
     shifts = rng.integers(int(60 * FPS), int(360 * FPS), N_SHIFTS)
     rest = np.random.default_rng(1001).permutation(np.setdiff1d(np.arange(N), first))
     refs = np.sort(rest[(a.set - 1) * N_REFS: a.set * N_REFS])           # disjoint sets of reference windows
