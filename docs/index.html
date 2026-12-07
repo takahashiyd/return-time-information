@@ -407,7 +407,7 @@ function drawA(){const n=A.n,t=+$("a-t").value,k=+$("a-k").value,eps=+$("a-eps")
     :"This window contributes [h(X) + h(Y) − h(X,Y)] / k = "+fmt((hx+hy-hj)/k,2)+" nats. A single window is noisy, and the estimate is the average over all windows of the orbit.";}
 function newA(){const hen=$("a-model").value==="henon";
   A.data=hen?henon(A.n,A.seed,0.3):twoTap(A.n,A.seed,0.1,0.9,0.6);
-  $("a-desc").innerHTML=hen?"Model. Two Hénon maps, x<sub>t+1</sub> = 1.4 − x<sub>t</sub><sup>2</sup> + 0.3 x<sub>t−1</sub> driving y<sub>t+1</sub> = 1.4 − (c x<sub>t</sub> + (1 − c) y<sub>t</sub>) y<sub>t</sub> + 0.3 y<sub>t−1</sub> with c = 0.3, 400 samples.":"Model. X is white Gaussian noise and Y = 0.1 X<sub>t</sub> + 0.9 X<sub>t−1</sub> + 0.6 ξ<sub>t</sub>, 400 samples.";
+  $("a-desc").innerHTML=hen?"Model. Two Hénon maps, x<sub>t+1</sub> = 1.4 − x<sub>t</sub><sup>2</sup> + 0.3 x<sub>t−1</sub> and y<sub>t+1</sub> = 1.4 − (c x<sub>t</sub> + (1 − c) y<sub>t</sub>) y<sub>t</sub> + 0.3 y<sub>t−1</sub>, with c = 0.3. X drives Y and Y does not act on X. 400 samples.":"Model. X is white Gaussian noise and Y = 0.1 X<sub>t</sub> + 0.9 X<sub>t−1</sub> + 0.6 ξ<sub>t</sub>, 400 samples.";
   drawA();}
 $("a-model").addEventListener("change",newA);
 ["a-t","a-k","a-eps","a-J"].forEach(i=>$(i).addEventListener("input",drawA));
@@ -435,7 +435,7 @@ function drawSweep(p){const Wd=720,H=230,L=46,R=14,T=12,Bt=52,host=$("b-sweep");
 function runB(){const p=readB();
   $("b-b-v").textContent=p.b.toFixed(2);$("b-s-v").textContent=p.s.toFixed(1);$("b-N-v").textContent=p.n;$("b-k-v").textContent=p.k;$("b-eps-v").textContent=p.eps.toFixed(2);$("b-J-v").textContent=p.J;
   const hen=$("b-model").value==="henon";
-  $("b-desc").innerHTML=hen?"Model. Two Hénon maps. X is autonomous and enters the equation of Y with weight c. At c = 0 the two maps are independent. The dynamics are deterministic, so the value depends on the tolerance and has no closed form."
+  $("b-desc").innerHTML=hen?"Model. Two Hénon maps, x<sub>t+1</sub> = 1.4 − x<sub>t</sub><sup>2</sup> + 0.3 x<sub>t−1</sub> and y<sub>t+1</sub> = 1.4 − (c x<sub>t</sub> + (1 − c) y<sub>t</sub>) y<sub>t</sub> + 0.3 y<sub>t−1</sub>. X is autonomous and drives Y with coupling c. At c = 0 the two maps are independent. The dynamics are deterministic and chaotic, so the value depends on the tolerance and has no closed form."
     :"Model. Y = c (0.1 X<sub>t</sub> + 0.9 X<sub>t−1</sub>) + s ξ<sub>t</sub>, with X white Gaussian noise. At c = 0 the two series are independent. In the limit of long blocks and zero tolerance its mutual information rate is "+tapValues(0.1*p.b,0.9*p.b,p.s).mi.toFixed(3)+" nats per sample.";
   const key=[hen,B.seed,p.b,p.s,p.n,p.k,p.J].join("|");if(B.key!==key){B.key=key;B.sweep={};B.data=hen?henon(p.n,B.seed,p.b):twoTap(p.n,B.seed,0.1*p.b,0.9*p.b,p.s);}
   const [x,y]=B.data,spec=miTerms(p.k),shifts=shiftsFor(p.n,B.seed),job=e=>({tag:e,a:x,b:y,eps:e,spec,J:p.J,shifts});
@@ -455,7 +455,7 @@ $("b-rule").addEventListener("click",()=>{const e=GRID.find(g=>B.sweep[g]&&B.swe
 
 // ---------- demo 3 ----------
 const MODELS={tap:{p1:["Coupling strength c",0,1,.05,1],p2:["Noise s",.3,2,.1,.6],eps:1,desc:"Y = c (0.1 X<sub>t</sub> + 0.9 X<sub>t−1</sub>) + s ξ<sub>t</sub>, with X white Gaussian noise. At c = 0 the two series are independent."},
-  henon:{p1:["Coupling c",0,.6,.05,.3],p2:null,eps:.4,desc:"Two Hénon maps. The map X is autonomous and enters the equation of Y with weight c. The dynamics are deterministic and chaotic."},
+  henon:{p1:["Coupling c",0,.6,.05,.3],p2:null,eps:.4,desc:"Two Hénon maps, x<sub>t+1</sub> = 1.4 − x<sub>t</sub><sup>2</sup> + 0.3 x<sub>t−1</sub> and y<sub>t+1</sub> = 1.4 − (c x<sub>t</sub> + (1 − c) y<sub>t</sub>) y<sub>t</sub> + 0.3 y<sub>t−1</sub>. X is autonomous and drives Y with coupling c, and Y does not act on X. The dynamics are deterministic and chaotic. Above c ≈ 0.7 the two maps synchronize and the direction can no longer be identified."},
   hid:{p1:["Memory φ of the hidden variable",0,.95,.05,.9],p2:["Read-out noise s",.5,4,.1,2],eps:1,desc:"X drives a hidden variable Z<sub>t</sub> = φ Z<sub>t−1</sub> + X<sub>t−1</sub>, and Y = Z + s ξ. Only X and Y are observed."}};
 const Cc={seed:3,run:makeQueue(),timer:0,nev:{}};
 function setModel(){const m=MODELS[$("c-model").value];
