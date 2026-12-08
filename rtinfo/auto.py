@@ -14,7 +14,7 @@ from .estimators import mutual_information, total_transfer_entropy, choose_toler
 
 __all__ = ["is_symbolic", "correlation_time", "mi_test", "te_test"]
 
-GRID = (0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 0.9, 1.0, 1.25, 1.5)
+GRID = (0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 0.9, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0)
 
 
 def _as_2d(x):

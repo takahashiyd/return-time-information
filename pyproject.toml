@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rtinfo"
-version = "1.1.0"
+version = "1.1.1"
 description = "Mutual information and total transfer entropy from return times along a single orbit"
 readme = "README.md"
 requires-python = ">=3.9"
