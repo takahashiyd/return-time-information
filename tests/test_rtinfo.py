@@ -67,6 +67,19 @@ def test_symbolic_and_tolerance_choice():
     assert rt.never_return_fraction(X, Y, (3, 3), eps) <= 0.02
 
 
+def test_one_call_analyses():
+    rng = np.random.default_rng(1); n = 1500
+    s = (rng.random(n) < 0.1).astype(int); v = np.zeros(n)
+    for t in range(1, n):
+        v[t] = 0.8 * v[t - 1] + 2 * s[t - 1] + rng.standard_normal()
+    assert rt.is_symbolic(s) and not rt.is_symbolic(v) and rt.correlation_time(v) > 1
+    r = rt.te_test(s, v, n_surrogates=10)
+    assert r["x->y"]["types"] == ("symbolic", "continuous") and r["x->y"]["z"] > 5 and r["y->x"]["z"] < 3
+    X, Y = models.two_tap(800, 3)
+    r = rt.mi_test(X, Y, k=2, n_surrogates=10)
+    assert r["z"] > 5 and r["never_return"] <= 0.02
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):

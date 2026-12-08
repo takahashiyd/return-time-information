@@ -30,6 +30,26 @@ Without installing, run the scripts from the repository folder; they find the pa
 
 ## Quick start
 
+One call per analysis, with every setting chosen automatically:
+
+```python
+import rtinfo as rt
+
+r = rt.mi_test(x, y)          # mutual information between x and y
+print(r["value"], r["z"])     # estimate (nats per symbol) and z-score against time-shift surrogates
+
+r = rt.te_test(x, y)          # total transfer entropy in both directions
+print(r["x->y"]["z"], r["y->x"]["z"])
+```
+
+Each process is prepared on its own. Integer-valued series with few distinct values (spike trains, symbols,
+behavioural states) are matched exactly. Other series are standardized, and their tolerance is the smallest one
+at which at most 2% of the windows never return. The smallest lag searched is the longest correlation time of the
+two series. The result also reports these settings (`eps`, `w`, `types`) and the fraction of windows that never
+return. The block length is `k=2` by default.
+
+The same analysis with every setting given explicitly:
+
 ```python
 import rtinfo as rt
 from rtinfo import models
@@ -71,6 +91,8 @@ test = rt.surrogate_test(rt.total_transfer_entropy, Y, X, 2, 1.0)    # Y -> X
 
 | Function | Purpose |
 |---|---|
+| `mi_test(x, y, k=2)` | mutual information with automatic settings and its significance |
+| `te_test(x, y, k=2)` | total transfer entropy in both directions with automatic settings |
 | `mutual_information(x, y, k, eps)` | mutual information per symbol between blocks of `k` samples (nats) |
 | `total_transfer_entropy(source, target, k, eps)` | total transfer entropy with past and future blocks of `k` samples (nats) |
 | `transfer_entropy(source, target, past, future, eps)` | general form; `future=1` is Schreiber's transfer entropy |
