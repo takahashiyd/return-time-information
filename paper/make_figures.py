@@ -2,7 +2,8 @@
 
 Reads results/ and writes figures/fig_simulations.pdf (mutual information, total transfer entropy, film),
 figures/fig_censoring.pdf (three treatments of the windows that never return) and figures/fig_hidden_mediator.pdf
-(exact total and single-step transfer entropy of the hidden-mediator channel). Prints the numbers quoted in the text.
+(exact total and single-step transfer entropy of the hidden-mediator channel) and, if results/climate.json exists,
+figures/fig_climate.pdf (ENSO and global temperature). Prints the numbers quoted in the text.
 
 Usage:  python make_figures.py"""
 import os, sys, glob, re, numpy as np, matplotlib
@@ -235,3 +236,16 @@ for sn, col, shade in ((1.0, "#1f5fbf", "#1f5fbf"), (4.0, "#c1121f", "#c1121f"))
 ax.set_xlim(0, 0.97); ax.set_ylim(0, None); ax.set_xlabel(r"hidden memory $\phi$"); ax.set_ylabel("directed transfer entropy (nats)")
 ax.legend(frameon=False, ncol=2, loc="upper left", columnspacing=1.0, handlelength=1.6)
 fl.tight_layout(); fl.savefig("figures/fig_hidden_mediator.pdf"); fl.savefig("figures/fig_hidden_mediator.png", dpi=140)
+
+
+# climate: total transfer entropy between ENSO and the detrended global temperature (run_climate.py)
+if os.path.exists("results/climate.json"):
+    import json
+    cl = json.load(open("results/climate.json")); K = sorted(int(k) for k in cl["te"])
+    fc, ax = plt.subplots(figsize=(3.4, 2.3)); band(ax); ax.axhline(0, color=GREY, lw=0.5)
+    for key, col, ls, lab in (("enso->gmst", NAVY, "-", r"ENSO$\to$GMST"), ("gmst->enso", LIGHT, "--", r"GMST$\to$ENSO")):
+        ax.plot(K, [cl["te"][str(k)][key]["z"] for k in K], "o" + ls, color=col, ms=4.5, label=lab)
+    ax.set_xticks(K); ax.set_xlim(0.7, K[-1] + 0.3); ax.set_ylim(-2.5, 7.5)
+    ax.set_xlabel(r"block length $k$ (months)"); ax.set_ylabel(r"directed $z$"); ax.legend(frameon=False, loc="upper left")
+    fc.tight_layout(); fc.savefig("figures/fig_climate.pdf"); fc.savefig("figures/fig_climate.png", dpi=140)
+    print("climate z:", {k: (round(cl["te"][str(k)]["enso->gmst"]["z"], 1), round(cl["te"][str(k)]["gmst->enso"]["z"], 1)) for k in K})

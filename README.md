@@ -132,6 +132,7 @@ python run_mutual_information.py 2000 0      # one orbit of length 2000, seed 0
 python run_transfer_entropy.py hte 4000 2    # coupled Henon maps
 python run_censoring.py mi 1000 0
 python run_film.py --eps 0.8 --set 1
+python run_climate.py                        # downloads the climate records on first use
 ```
 
 | Script | Figure |
@@ -139,6 +140,7 @@ python run_film.py --eps 0.8 --set 1
 | `run_mutual_information.py` | simulations figure, panels (a) and (b) |
 | `run_transfer_entropy.py` | panels (c) and (d), and the independence control of the Supplemental Material |
 | `run_film.py` | panel (e) |
+| `run_climate.py` | climate figure (ENSO and global mean temperature) |
 | `run_censoring.py` | supplemental figure on the windows that never return |
 | `make_figures.py` | all figures, including the hidden-mediator figure, which is computed from exact formulas |
 
