@@ -166,17 +166,17 @@ footer{font-size:.86rem;color:var(--muted);border-top:1px solid var(--line);padd
 <section class="demo" id="d3">
   <div class="intro"><span class="num" aria-hidden="true">03</span>
     <h2>Direction of the flow</h2>
-    <p>The total transfer entropy asks how much the past of one process tells about the whole future block of the other, beyond that process's own past. In all three models X drives Y and Y does not drive X. Each direction is tested against surrogates that shift its source.</p>
+    <p>The total transfer entropy asks how much the past of one process tells about the whole future block of the other, beyond that process's own past. Each direction is tested against surrogates that shift its source. In every model except the one with coupling in both directions, X drives Y and Y does not drive X. Where the information flow is known exactly, its value is shown beside the estimate.</p>
   </div>
   <div class="work">
     <div class="controls">
       <div class="ctl"><label for="c-model">Model</label>
-        <select id="c-model"><option value="tap">Linear Gaussian</option><option value="henon">Coupled Hénon maps</option><option value="hid">Hidden slow variable</option></select></div>
+        <select id="c-model"><option value="tap">Linear Gaussian</option><option value="henon">Coupled Hénon maps</option><option value="hid">Hidden slow variable</option><option value="var">Linear coupling in both directions</option><option value="ising">Kinetic Ising spin in a random field</option><option value="eras">Hidden memory bit, erasure channel</option><option value="baker">Baker's map</option></select></div>
       <div class="ctl" id="c-p1w"><label for="c-p1"><span id="c-p1-l"></span> <b id="c-p1-v"></b></label><input type="range" id="c-p1" min="0" max="1" step="0.05" value="0.9"></div>
       <div class="ctl" id="c-p2w"><label for="c-p2"><span id="c-p2-l"></span> <b id="c-p2-v"></b></label><input type="range" id="c-p2" min="0.3" max="4" step="0.1" value="0.6"></div>
       <div class="ctl"><label for="c-N">Orbit length N <b id="c-N-v"></b></label><input type="range" id="c-N" min="0" max="3" step="1" value="2"></div>
       <div class="ctl"><label for="c-k">Block length k <b id="c-k-v"></b></label><input type="range" id="c-k" min="1" max="3" step="1" value="2"></div>
-      <div class="ctl"><label for="c-eps">Tolerance ε <b id="c-eps-v"></b></label><input type="range" id="c-eps" min="0.2" max="1.5" step="0.05" value="1"></div>
+      <div class="ctl" id="c-epsw"><label for="c-eps">Tolerance ε <b id="c-eps-v"></b></label><input type="range" id="c-eps" min="0.2" max="1.5" step="0.05" value="1"></div>
       <div class="ctl"><label for="c-target">Future of the target</label>
         <select id="c-target"><option value="total">Whole block of k samples (total)</option><option value="one">Next sample only (Schreiber)</option></select></div>
       <div class="btns"><button id="c-new" type="button">New orbit</button><button id="c-rule" type="button">Apply the 2% rule</button></div>
@@ -326,7 +326,38 @@ function hidden(n,seed,phi,s){const r=rng(seed),burn=500,m=n+burn,x=new Float64A
   for(let t=0;t<m;t++){x[t]=r.n();}
   for(let t=0;t<m;t++){z=t?phi*z+x[t-1]:0;y[t]=z+s*r.n();}
   return [standardize(x.subarray(burn)),standardize(y.subarray(burn))];}
-function tapValues(a,b,s){const A=a*a+b*b+s*s,B=2*a*b,root=Math.sqrt(A*A-B*B),s2=.5*(A+root);return {mi:.5*Math.log(s2/(s*s))};}
+function tapValues(a,b,s){const A=a*a+b*b+s*s,B=2*a*b,root=Math.sqrt(A*A-B*B),s2=.5*(A+root);
+  return {mi:.5*Math.log(s2/(s*s)),schreiber:.5*Math.log(s2/(a*a+s*s)),total:.5*Math.log((1-a*a/s2)*root/(s*s))};}
+// linear coupling in both directions: u_t = A u_{t-1} + noise with unit variances and correlation r
+function varSim(n,seed,a12,a21){const r=rng(seed),burn=500,m=n+burn,x=new Float64Array(m),y=new Float64Array(m),c=VAR.r,d=Math.sqrt(1-c*c);
+  for(let t=1;t<m;t++){const e1=r.n(),e2=c*e1+d*r.n();x[t]=VAR.a11*x[t-1]+a12*y[t-1]+e1;y[t]=a21*x[t-1]+VAR.a22*y[t-1]+e2;}
+  return [standardize(x.subarray(burn)),standardize(y.subarray(burn))];}
+const VAR={a11:.5,a22:.4,r:.3};
+function varValues(a12,a21){const {a11,a22,r}=VAR,det=1-r*r;
+  const one=(b,a,self)=>{const c0=b*b+(1+a*a)-2*a*b*r,c1=2*(b*r-a),root=Math.sqrt(c0*c0-c1*c1),s2=.5*(c0+root);
+    return {schreiber:.5*Math.log(s2),total:b===0?0:.5*Math.log((s2-1)*root/(b*b*det))};};
+  return {xy:one(a21,a11),yx:one(a12,a22)};}
+// kinetic Ising spin Y in the random field X, self-coupling 1
+function isingSim(n,seed,K,beta){const r=rng(seed),x=new Float64Array(n),y=new Float64Array(n);let yp=1,xp=1;
+  for(let t=0;t<n+200;t++){const xt=r.u()<.5?1:-1,h=yp+K*xp,yt=r.u()<(1+Math.tanh(beta*h))/2?1:-1;if(t>=200){x[t-200]=xt;y[t-200]=yt;}xp=xt;yp=yt;}
+  return [x,y];}
+const H2=p=>p<=0||p>=1?0:-p*Math.log(p)-(1-p)*Math.log(1-p);
+function isingValue(K,beta){const pp=(1+Math.tanh(beta*(1+K)))/2,pm=(1+Math.tanh(beta*(1-K)))/2;return H2((pp+pm)/2)-(H2(pp)+H2(pm))/2;}
+// hidden memory bit: X in {0, 1, 2 = silent}, M holds the last bit written, Y = M or 2 (= erased)
+function erasSim(n,seed,phi,q){const r=rng(seed),x=new Float64Array(n),y=new Float64Array(n);let mem=0;
+  for(let t=0;t<n+200;t++){const xt=r.u()<phi?2:(r.u()<.5?0:1),yt=r.u()<q?2:mem;if(t>=200){x[t-200]=xt;y[t-200]=yt;}if(xt!==2)mem=xt;}
+  return [x,y];}
+function erasBlocks(phi,q,nx,ny){let a=[.5,.5];const px=[(1-phi)/2,(1-phi)/2,phi],s=phi+(1-phi)/2;
+  for(let t=0;t<ny;t++){const b=[];for(let i=0;i<a.length;i+=2){const m0=a[i],m1=a[i+1];b.push((1-q)*m0,0,0,(1-q)*m1,q*m0,q*m1);}a=b;
+    if(t<nx){const c=[];for(let i=0;i<a.length;i+=2){const m0=a[i],m1=a[i+1],tot=m0+m1;c.push(tot*px[0],0,0,tot*px[1],m0*px[2],m1*px[2]);}a=c;}
+    else{const c=[];for(let i=0;i<a.length;i+=2)c.push(s*a[i]+(1-s)*a[i+1],(1-s)*a[i]+s*a[i+1]);a=c;}}
+  let h=0;for(let i=0;i<a.length;i+=2){const v=a[i]+a[i+1];if(v>0)h-=v*Math.log(v);}return h;}
+function erasValue(phi,q,k,fut){return erasBlocks(phi,q,0,k+fut)+erasBlocks(phi,q,k,k)-erasBlocks(phi,q,0,k)-erasBlocks(phi,q,k,k+fut);}
+// baker's map: X and Y are the expanding and contracting coordinates, built from i.i.d. digits
+function bakerSim(n,seed,p){const r=rng(seed),m=n+80,d=new Uint8Array(m);for(let t=0;t<m;t++)d[t]=r.u()<p?0:1;
+  const x=new Float64Array(m),y=new Float64Array(m);x[m-1]=r.u();for(let t=m-2;t>=0;t--)x[t]=d[t]?p+(1-p)*x[t+1]:p*x[t+1];
+  y[0]=r.u();for(let t=0;t<m-1;t++)y[t+1]=d[t]?p+(1-p)*y[t]:p*y[t];
+  return [standardize(x.subarray(40,40+n)),standardize(y.subarray(40,40+n))];}
 function hiddenValues(phi,s){const c=s*s*(1-phi*phi)-1,P=.5*(-c+Math.sqrt(c*c+4*s*s)),Pf=P*s*s/(P+s*s),g=phi*Pf/P,Ps=(Pf-g*g*P)/(1-g*g);
   return {schreiber:.5*Math.log(P/Pf),total:.5*Math.log(P/Ps)};}
 
@@ -456,27 +487,44 @@ $("b-rule").addEventListener("click",()=>{const e=GRID.find(g=>B.sweep[g]&&B.swe
 // ---------- demo 3 ----------
 const MODELS={tap:{p1:["Coupling strength c",0,1,.05,1],p2:["Noise s",.3,2,.1,.6],eps:1,desc:"Y = c (0.1 X<sub>t</sub> + 0.9 X<sub>t−1</sub>) + s ξ<sub>t</sub>, with X white Gaussian noise. At c = 0 the two series are independent."},
   henon:{p1:["Coupling c",0,.6,.05,.3],p2:null,eps:.4,desc:"Two Hénon maps, x<sub>t+1</sub> = 1.4 − x<sub>t</sub><sup>2</sup> + 0.3 x<sub>t−1</sub> and y<sub>t+1</sub> = 1.4 − (c x<sub>t</sub> + (1 − c) y<sub>t</sub>) y<sub>t</sub> + 0.3 y<sub>t−1</sub>. X is autonomous and drives Y with coupling c, and Y does not act on X. The dynamics are deterministic and chaotic. Above c ≈ 0.7 the two maps synchronize and the direction can no longer be identified."},
-  hid:{p1:["Memory φ of the hidden variable",0,.95,.05,.9],p2:["Read-out noise s",.5,4,.1,2],eps:1,desc:"X drives a hidden variable Z<sub>t</sub> = φ Z<sub>t−1</sub> + X<sub>t−1</sub>, and Y = Z + s ξ. Only X and Y are observed."}};
+  hid:{p1:["Memory φ of the hidden variable",0,.95,.05,.9],p2:["Read-out noise s",.5,4,.1,2],eps:1,desc:"X drives a hidden variable Z<sub>t</sub> = φ Z<sub>t−1</sub> + X<sub>t−1</sub>, and Y = Z + s ξ. Only X and Y are observed."},
+  var:{p1:["Coupling from X to Y, a<sub>21</sub>",0,.6,.05,.6],p2:["Coupling from Y to X, a<sub>12</sub>",0,.3,.05,.2],eps:1,desc:"X<sub>t</sub> = 0.5 X<sub>t−1</sub> + a<sub>12</sub> Y<sub>t−1</sub> + ε<sub>t</sub> and Y<sub>t</sub> = a<sub>21</sub> X<sub>t−1</sub> + 0.4 Y<sub>t−1</sub> + η<sub>t</sub>, with standard Gaussian noises of correlation 0.3. This is also two coupled Ornstein–Uhlenbeck processes sampled at a fixed step. Information flows in both directions, and both are known exactly."},
+  ising:{p1:["Field coupling K",0,1.5,.05,.5],p2:["Inverse temperature β",.1,3,.1,1],eps:.5,symbolic:true,desc:"X<sub>t</sub> = ±1 is a random field, i.i.d. and uniform. The spin Y follows Glauber dynamics, P(Y<sub>t</sub> = y) ∝ exp[β y (Y<sub>t−1</sub> + K X<sub>t−1</sub>)]. Y is itself a Markov chain, and the Schreiber and total transfer entropies coincide at every block length. They equal the Jensen–Shannon divergence between the laws of the spin under the two field values, which is largest at intermediate temperature."},
+  eras:{p1:["Probability φ that X is silent",0,.95,.05,.8],p2:["Erasure probability q",0,.9,.05,.5],eps:.5,symbolic:true,desc:"At each step X writes a bit (0 or 1) or stays silent (probability φ). A memory holds the last bit written, and Y reads it through an erasure channel that returns a blank with probability q. This is a symbolic analogue of the hidden slow variable."},
+  baker:{p1:["Parameter p",.1,.5,.05,.5],p2:null,eps:.3,desc:"The baker's map (x, y) ↦ (x/p, p y) for x &lt; p and ((x − p)/(1 − p), p + (1 − p) y) otherwise. X is the expanding coordinate and Y the contracting one, and each step moves one digit of X into Y. The past of X determines the whole future of Y, so the total transfer entropy grows linearly with the block length."}};
 const Cc={seed:3,run:makeQueue(),timer:0,nev:{}};
 function setModel(){const m=MODELS[$("c-model").value];
-  const set=(id,spec)=>{$(id+"w").style.display=spec?"":"none";if(spec){$(id+"-l").textContent=spec[0];const s=$(id);s.min=spec[1];s.max=spec[2];s.step=spec[3];s.value=spec[4];}};
-  set("c-p1",m.p1);set("c-p2",m.p2);$("c-eps").value=m.eps;runC();}
-function runC(){const name=$("c-model").value,m=MODELS[name],p1=+$("c-p1").value,p2=+$("c-p2").value,n=NS[+$("c-N").value],k=+$("c-k").value,eps=+$("c-eps").value,one=$("c-target").value==="one";
-  $("c-p1-v").textContent=p1.toFixed(2);$("c-p2-v").textContent=p2.toFixed(1);$("c-N-v").textContent=n;$("c-k-v").textContent=k;$("c-eps-v").textContent=eps.toFixed(2);
-  let extra="";if(name==="hid"){const v=hiddenValues(p1,p2);extra=" With infinite pasts the exact values are "+v.total.toFixed(3)+" nats for the total and "+v.schreiber.toFixed(3)+" nats for the next sample only.";}
-  $("c-desc").innerHTML="Model. "+m.desc+extra;
-  const [x,y]=name==="tap"?twoTap(n,Cc.seed,0.1*p1,0.9*p1,p2):name==="henon"?henon(n,Cc.seed,p1):hidden(n,Cc.seed,p1,p2);
+  const set=(id,spec)=>{$(id+"w").style.display=spec?"":"none";if(spec){$(id+"-l").textContent=spec[0];const s=$(id);$(id+"-l").innerHTML=spec[0];s.min=spec[1];s.max=spec[2];s.step=spec[3];s.value=spec[4];}};
+  set("c-p1",m.p1);set("c-p2",m.p2);$("c-eps").value=m.eps;$("c-epsw").style.display=m.symbolic?"none":"";$("c-rule").style.display=m.symbolic?"none":"";runC();}
+function runC(){const name=$("c-model").value,m=MODELS[name],p1=+$("c-p1").value,p2=+$("c-p2").value,n=NS[+$("c-N").value],k=+$("c-k").value,one=$("c-target").value==="one";
+  $("c-p1-v").textContent=p1.toFixed(2);$("c-p2-v").textContent=p2.toFixed(2);$("c-N-v").textContent=n;$("c-k-v").textContent=k;$("c-eps-v").textContent=(+$("c-eps").value).toFixed(2);
+  const ex=exactC(name,p1,p2,k,one);
+  $("c-desc").innerHTML="Model. "+m.desc+(m.symbolic?" The symbols are matched exactly.":"")+(ex?" "+ex.note:"");
+  const [x,y]=name==="tap"?twoTap(n,Cc.seed,0.1*p1,0.9*p1,p2):name==="henon"?henon(n,Cc.seed,p1):name==="hid"?hidden(n,Cc.seed,p1,p2)
+    :name==="var"?varSim(n,Cc.seed,p2,p1):name==="ising"?isingSim(n,Cc.seed,p1,p2):name==="eras"?erasSim(n,Cc.seed,p1,p2):bakerSim(n,Cc.seed,p1);
+  const eps=m.symbolic?0.5:+$("c-eps").value;
   Cc.cur={x,y,k,one};series("c-series",x,y);
   const spec=teTerms(k,one?1:k),shifts=shiftsFor(n,Cc.seed),res={};
   $("c-busy").textContent="Computing…";$("c-verdict").textContent="";
   Cc.run([{tag:"xy",a:x,b:y,eps,spec,J:8,shifts},{tag:"yx",a:y,b:x,eps,spec,J:8,shifts}],r=>{const s=stats(r);res[r.tag]=s;
-    tiles("c-tiles-"+r.tag,[["Estimate",fmt(s.value),"nats"],["Surrogates",fmt(s.mean),"± "+s.sd.toFixed(3)],["z-score",fmt(s.z,1),s.above+" of 20 at or above"],["Never return",(100*s.never).toFixed(1)+"%","of the largest block"]]);
+    const items=[["Estimate",fmt(s.value),"nats"],["Surrogates",fmt(s.mean),"± "+s.sd.toFixed(3)],["z-score",fmt(s.z,1),s.above+" of 20 at or above"],["Never return",(100*s.never).toFixed(1)+"%","of the largest block"]];
+    if(ex)items.splice(1,0,["Exact",ex[r.tag]===Infinity?"∞":fmt(ex[r.tag]),ex.label]);
+    tiles("c-tiles-"+r.tag,items);
     strip("c-strip-"+r.tag,s,"Estimate and surrogates");},
    ()=>{$("c-busy").textContent="";const d=s=>s.z>=3&&s.above===0,a=d(res.xy),b=d(res.yx);
      $("c-verdict").textContent=a&&!b?"Flow detected from X to Y only (z = "+fmt(res.xy.z,1)+" against "+fmt(res.yx.z,1)+")."
        :a&&b?"Flow detected in both directions (z = "+fmt(res.xy.z,1)+" and "+fmt(res.yx.z,1)+")."
        :!a&&b?"Flow detected from Y to X only (z = "+fmt(res.yx.z,1)+")."
        :"No flow detected in either direction at this setting (z = "+fmt(res.xy.z,1)+" and "+fmt(res.yx.z,1)+").";});}
+// exact values of the statistic shown in demo 3 (nats), for the chosen target: total (k samples) or next sample only
+function exactC(name,p1,p2,k,one){const key=one?"schreiber":"total",inf="with infinite pasts";
+  if(name==="tap"){const v=tapValues(0.1*p1,0.9*p1,p2);return {xy:v[key],yx:0,label:inf,note:"The exact values are for infinitely long past and future blocks."};}
+  if(name==="hid"){const v=hiddenValues(p1,p2);return {xy:v[key],yx:0,label:inf,note:"The exact values are for infinitely long past and future blocks. With infinite pasts the total is "+v.total.toFixed(3)+" nats and the next sample alone gives "+v.schreiber.toFixed(3)+" nats."};}
+  if(name==="var"){const v=varValues(p2,p1);return {xy:v.xy[key],yx:v.yx[key],label:inf,note:"The exact values are for infinitely long past and future blocks."};}
+  if(name==="ising"){return {xy:isingValue(p1,p2),yx:0,label:"at every k",note:"With exact matching the estimator targets the value at block length k, which here does not depend on k."};}
+  if(name==="eras"){return {xy:erasValue(p1,p2,k,one?1:k),yx:0,label:"at this k",note:"With exact matching the estimator targets the value at block length k, shown as the exact value. It grows with k toward the value for infinite blocks."};}
+  if(name==="baker"){const h=H2(p1);return {xy:one?h:k*h,yx:0,label:"at ε → 0",note:"The exact values hold at zero tolerance, where the next sample alone gives H(p) = "+h.toFixed(3)+" nats and the total at block length k is k H(p). A finite tolerance lowers both."};}
+  return null;}
 function series(id,x,y){const n=Math.min(200,x.length),Wd=720,H=150,L=30,R=8,X=i=>L+i/(n-1)*(Wd-L-R),host=$(id);host.innerHTML="";
   const svg=el("svg",{viewBox:`0 0 ${Wd} ${H}`,role:"img","aria-label":"The first 200 samples of X and Y"});
   const band=(v,top,bot,col,name)=>{let lo=1e9,hi=-1e9;for(let i=0;i<n;i++){lo=Math.min(lo,v[i]);hi=Math.max(hi,v[i]);}
@@ -488,7 +536,7 @@ function schedC(){clearTimeout(Cc.timer);Cc.timer=setTimeout(runC,150);}
 ["c-p1","c-p2","c-N","c-k","c-eps"].forEach(i=>$(i).addEventListener("input",schedC));
 $("c-target").addEventListener("change",runC);$("c-model").addEventListener("change",setModel);
 $("c-new").addEventListener("click",()=>{Cc.seed++;runC();});
-$("c-rule").addEventListener("click",()=>{const {x,y,k,one}=Cc.cur,grid=[0.2,0.3,0.4,0.5,0.6,0.75,0.9,1.0,1.25,1.5];let i=0;$("c-busy").textContent="Choosing ε…";
+$("c-rule").addEventListener("click",()=>{if(MODELS[$("c-model").value].symbolic)return;const {x,y,k,one}=Cc.cur,grid=[0.2,0.3,0.4,0.5,0.6,0.75,0.9,1.0,1.25,1.5];let i=0;$("c-busy").textContent="Choosing ε…";
   const step=()=>{if(i>=grid.length){$("c-busy").textContent="No tolerance up to 1.5 keeps the never-returning windows below 2%.";return;}
     const r=estimate(x,y,grid[i],[[1,k,k+(one?1:k)]],0,8,W,[],1);if(r.never[0]<=0.02){$("c-eps").value=grid[i];runC();}else{i++;setTimeout(step,0);}};step();});
 
